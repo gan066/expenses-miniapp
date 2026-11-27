@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Новая запись</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #111111);
+    --hint: var(--tg-theme-hint-color, #8a8a8a);
+    --btn: var(--tg-theme-button-color, #0e7c6b);
+    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    --sec: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --line: var(--tg-theme-section-separator-color, #e3e3e3);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  body { padding: 14px 14px 90px; }
+  h1 { font-size: 17px; font-weight: 700; margin: 2px 0 12px; }
+  label { font-size: 12px; color: var(--hint); display: block; margin: 14px 0 6px; }
+
+  .op { display: flex; gap: 8px; }
+  .op button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 14px; font-weight: 600; }
+  .op button.on.inc { background: #15803d; color: #fff; border-color: #15803d; }
+  .op button.on.exp { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+
+  #amount {
+    width: 100%; padding: 16px; font-size: 30px; font-weight: 700; text-align: right;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--sec); color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  #amount:focus { outline: 2px solid var(--btn); outline-offset: -2px; }
+  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .quick button { flex: 1; min-width: 64px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 13px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { padding: 12px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 13.5px; text-align: left; }
+  .chip.on { background: var(--btn); color: var(--btn-text); border-color: var(--btn); font-weight: 600; }
+
+  .src { display: flex; gap: 8px; }
+  .src button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 13.5px; }
+  .src button.on { background: var(--btn); color: var(--btn-text); border-color: var(--btn); font-weight: 600; }
+
+  #desc { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 15px; }
+
+  .submit { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  .submit button { width: 100%; padding: 15px; border-radius: 12px; border: none; background: var(--btn); color: var(--btn-text); font-size: 16px; font-weight: 700; }
+  .msg { color: #c0392b; font-size: 12px; margin-top: 8px; min-height: 16px; }
+</style>
+</head>
+<body>
+  <h1>Новая запись</h1>
+
+  <div class="op">
+    <button id="opExp" class="on exp" onclick="setOp('Расход')">Расход</button>
+    <button id="opInc" class="inc" onclick="setOp('Поступление')">Поступление</button>
+  </div>
+
+  <label>Сумма, ₽</label>
+  <input id="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off">
+  <div class="quick">
+    <button onclick="addQuick(500)">+500</button>
+    <button onclick="addQuick(1000)">+1000</button>
+    <button onclick="addQuick(2000)">+2000</button>
+    <button onclick="addQuick(5000)">+5000</button>
+    <button onclick="clr()">C</button>
+  </div>
+
+  <label>Куда потрачено</label>
+  <div class="grid" id="cats"></div>
+
+  <label>Откуда / счёт</label>
+  <div class="src" id="srcs"></div>
+
+  <label>Описание (необязательно)</label>
+  <input id="desc" placeholder="напр. заправка Solaris" autocomplete="off">
+
+  <div class="submit">
+    <div class="msg" id="msg"></div>
+    <button onclick="submit()">Записать</button>
+  </div>
+
+<script>
+  const tg = window.Telegram ? window.Telegram.WebApp : null;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const CATS = ['Топливо', 'Запчасти', 'Шиномонтаж', 'ЭПТС', 'Тягач', 'Платон',
+                'Гостиница', 'Магазин', 'Интернет', 'Комиссия', 'Перевод',
+                'Личные расходы', 'Прочее'];
+  const SRCS = ['Личный счёт', 'Счёт ИП', 'Наличные'];
+
+  let state = { op: 'Расход', category: null, source: null, amount: '' };
+
+  // тема из Telegram
+  if (tg && tg.themeParams) {
+    const p = tg.themeParams;
+    const root = document.documentElement.style;
+    if (p.bg_color) root.setProperty('--bg', p.bg_color);
+    if (p.text_color) root.setProperty('--text', p.text_color);
+    if (p.hint_color) root.setProperty('--hint', p.hint_color);
+    if (p.button_color) root.setProperty('--btn', p.button_color);
+    if (p.button_text_color) root.setProperty('--btn_text', p.button_text_color);
+    if (p.secondary_bg_color) root.setProperty('--sec', p.secondary_bg_color);
+  }
+
+  // категории
+  const catsEl = document.getElementById('cats');
+  CATS.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = c;
+    b.onclick = () => { state.category = c; renderCats(); };
+    catsEl.appendChild(b);
+  });
+  function renderCats() {
+    [...catsEl.children].forEach(b => b.classList.toggle('on', b.textContent === state.category));
+  }
+
+  // счета
+  const srcEl = document.getElementById('srcs');
+  SRCS.forEach(s => {
+    const b = document.createElement('button');
+    b.textContent = s;
+    b.onclick = () => { state.source = s; renderSrc(); };
+    srcEl.appendChild(b);
+  });
+  function renderSrc() {
+    [...srcEl.children].forEach(b => b.classList.toggle('on', b.textContent === state.source));
+  }
+
+  function setOp(op) {
+    state.op = op;
+    document.getElementById('opExp').classList.toggle('on', op === 'Расход');
+    document.getElementById('opInc').classList.toggle('on', op === 'Поступление');
+  }
+
+  const amtEl = document.getElementById('amount');
+  amtEl.addEventListener('input', () => {
+    amtEl.value = amtEl.value.replace(/[^\d]/g, '');
+  });
+  function addQuick(v) {
+    let n = parseInt(amtEl.value || '0', 10) + v;
+    amtEl.value = String(n);
+  }
+  function clr() { amtEl.value = ''; }
+
+  function submit() {
+    const msg = document.getElementById('msg');
+    msg.textContent = '';
+    const amount = parseInt(amtEl.value || '0', 10);
+    if (!amount || amount <= 0) { msg.textContent = 'Введи сумму'; return; }
+    if (!state.category) { msg.textContent = 'Выбери категорию'; return; }
+    if (!state.source) { msg.textContent = 'Выбери счёт'; return; }
+    const payload = {
+      op: state.op,
+      amount: amount,
+      category: state.category,
+      account: state.source,
+      desc: document.getElementById('desc').value.trim()
+    };
+    if (tg && tg.sendData) {
+      try {
+        tg.sendData(JSON.stringify(payload));
+        tg.close();
+      } catch (e) {
+        msg.textContent = 'Ошибка отправки: ' + e.message;
+      }
+    } else {
+      msg.textContent = 'Открой форму из Telegram';
+    }
+  }
+</script>
+</body>
+</html>
