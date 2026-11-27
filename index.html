@@ -2,174 +2,262 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Новая запись</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
     --bg: var(--tg-theme-bg-color, #ffffff);
     --text: var(--tg-theme-text-color, #111111);
-    --hint: var(--tg-theme-hint-color, #8a8a8a);
+    --hint: var(--tg-theme-hint-color, #8a9099);
     --btn: var(--tg-theme-button-color, #0e7c6b);
-    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    --btnText: var(--tg-theme-button-text-color, #ffffff);
     --sec: var(--tg-theme-secondary-bg-color, #f2f3f5);
-    --line: var(--tg-theme-section-separator-color, #e3e3e3);
+    --line: rgba(0,0,0,.08);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
-  body { padding: 14px 14px 90px; }
-  h1 { font-size: 17px; font-weight: 700; margin: 2px 0 12px; }
-  label { font-size: 12px; color: var(--hint); display: block; margin: 14px 0 6px; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  .app { height: var(--vh, 100vh); display: flex; flex-direction: column; }
+  .scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px 8px; }
 
-  .op { display: flex; gap: 8px; }
-  .op button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 14px; font-weight: 600; }
-  .op button.on.inc { background: #15803d; color: #fff; border-color: #15803d; }
-  .op button.on.exp { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+  h1 { font-size: 18px; font-weight: 800; margin: 2px 0 14px; letter-spacing: -.2px; }
+  .lbl { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--hint); margin: 16px 0 8px; }
 
-  #amount {
-    width: 100%; padding: 16px; font-size: 30px; font-weight: 700; text-align: right;
-    border: 1px solid var(--line); border-radius: 12px; background: var(--sec); color: var(--text);
-    font-variant-numeric: tabular-nums;
-  }
-  #amount:focus { outline: 2px solid var(--btn); outline-offset: -2px; }
-  .quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  .quick button { flex: 1; min-width: 64px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 13px; }
+  .seg { display: flex; gap: 6px; background: var(--sec); border-radius: 12px; padding: 4px; }
+  .seg button { flex: 1; padding: 11px; border: none; border-radius: 9px; background: transparent; color: var(--text); font-size: 14px; font-weight: 600; font-family: inherit; transition: .15s; }
+  .seg button.on { background: var(--btn); color: var(--btnText); }
+  .seg button.on.exp { background: #b91c1c; color: #fff; }
+  .seg button.on.inc { background: #15803d; color: #fff; }
 
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .chip { padding: 12px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 13.5px; text-align: left; }
-  .chip.on { background: var(--btn); color: var(--btn-text); border-color: var(--btn); font-weight: 600; }
+  .amount-wrap { display: flex; align-items: center; background: var(--sec); border-radius: 14px; padding: 6px 16px; border: 2px solid transparent; transition: .15s; }
+  .amount-wrap:focus-within { border-color: var(--btn); }
+  .amount-wrap .cur { font-size: 22px; font-weight: 700; color: var(--hint); margin-right: 6px; }
+  #amount { flex: 1; width: 100%; border: none; outline: none; background: transparent; color: var(--text); font-size: 32px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; padding: 8px 0; }
+  #amount::placeholder { color: var(--hint); opacity: .5; }
+  .quick { display: flex; gap: 6px; margin-top: 8px; }
+  .quick button { flex: 1; padding: 9px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600; font-family: inherit; }
+  .quick button:active { background: var(--sec); }
 
-  .src { display: flex; gap: 8px; }
-  .src button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 13.5px; }
-  .src button.on { background: var(--btn); color: var(--btn-text); border-color: var(--btn); font-weight: 600; }
+  .field { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 15px; font-family: inherit; text-align: left; cursor: pointer; }
+  .field.empty .val { color: var(--hint); }
+  .field .chev { color: var(--hint); font-size: 13px; }
 
-  #desc { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 15px; }
+  #desc { width: 100%; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 15px; font-family: inherit; outline: none; }
+  #desc:focus { border-color: var(--btn); }
 
-  .submit { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-  .submit button { width: 100%; padding: 15px; border-radius: 12px; border: none; background: var(--btn); color: var(--btn-text); font-size: 16px; font-weight: 700; }
-  .msg { color: #c0392b; font-size: 12px; margin-top: 8px; min-height: 16px; }
+  .footer { flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+  .msg { color: #c0392b; font-size: 12.5px; min-height: 16px; margin-bottom: 6px; text-align: center; }
+  .submit { width: 100%; padding: 16px; border-radius: 14px; border: none; background: var(--btn); color: var(--btnText); font-size: 16.5px; font-weight: 700; font-family: inherit; box-shadow: 0 4px 14px -4px var(--btn); }
+  .submit:active { transform: scale(.99); }
+
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; z-index: 20; }
+  .mask.show { display: flex; }
+  .sheet { width: 100%; max-height: 82%; background: var(--bg); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); animation: up .18s ease; }
+  @keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 10px; }
+  .sheet-head b { font-size: 16px; font-weight: 800; }
+  .sheet-head button { border: none; background: transparent; color: var(--btn); font-size: 15px; font-weight: 700; font-family: inherit; }
+  .sheet-list { overflow-y: auto; padding: 0 10px; }
+  .catrow { display: flex; align-items: center; gap: 6px; padding: 4px; }
+  .catrow .name { flex: 1; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 11px; font-size: 15px; cursor: pointer; border: 1px solid transparent; }
+  .catrow .name:hover { background: var(--sec); }
+  .catrow.sel .name { background: var(--sec); border-color: var(--btn); font-weight: 600; }
+  .catrow .tick { color: var(--btn); font-weight: 800; opacity: 0; }
+  .catrow.sel .tick { opacity: 1; }
+  .catrow .icon { width: 34px; height: 34px; border-radius: 9px; border: none; background: transparent; color: var(--hint); font-size: 15px; font-family: inherit; }
+  .catrow .icon:active { background: var(--sec); }
+  .catrow .edit-inp { flex: 1; padding: 11px 12px; border-radius: 11px; border: 1px solid var(--btn); background: var(--bg); color: var(--text); font-size: 15px; font-family: inherit; outline: none; }
+  .sheet-add { display: flex; gap: 8px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .sheet-add input { flex: 1; padding: 12px 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--sec); color: var(--text); font-size: 15px; font-family: inherit; outline: none; }
+  .sheet-add input:focus { border-color: var(--btn); }
+  .sheet-add button { padding: 12px 16px; border-radius: 11px; border: none; background: var(--btn); color: var(--btnText); font-size: 14px; font-weight: 700; font-family: inherit; }
 </style>
 </head>
 <body>
-  <h1>Новая запись</h1>
+  <div class="app">
+    <div class="scroll" id="scroll">
+      <h1>Новая запись</h1>
 
-  <div class="op">
-    <button id="opExp" class="on exp" onclick="setOp('Расход')">Расход</button>
-    <button id="opInc" class="inc" onclick="setOp('Поступление')">Поступление</button>
+      <div class="seg" id="opSeg">
+        <button data-op="Расход" class="on exp">Расход</button>
+        <button data-op="Поступление" class="inc">Поступление</button>
+      </div>
+
+      <div class="lbl">Сумма</div>
+      <div class="amount-wrap">
+        <span class="cur">₽</span>
+        <input id="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off">
+      </div>
+      <div class="quick">
+        <button data-q="500">+500</button>
+        <button data-q="1000">+1000</button>
+        <button data-q="2000">+2000</button>
+        <button data-q="5000">+5000</button>
+        <button id="clearAmt">C</button>
+      </div>
+
+      <div class="lbl">Куда потрачено</div>
+      <button class="field empty" id="catField"><span class="val">Выберите категорию</span><span class="chev">▾</span></button>
+
+      <div class="lbl">Откуда / счёт</div>
+      <div class="seg" id="srcSeg">
+        <button data-src="Личный счёт" class="on">Личный</button>
+        <button data-src="Счёт ИП">ИП</button>
+        <button data-src="Наличные">Наличные</button>
+      </div>
+
+      <div class="lbl">Описание</div>
+      <input id="desc" placeholder="напр. заправка Solaris" autocomplete="off">
+    </div>
+
+    <div class="footer">
+      <div class="msg" id="msg"></div>
+      <button class="submit" id="submitBtn">Записать</button>
+    </div>
   </div>
 
-  <label>Сумма, ₽</label>
-  <input id="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off">
-  <div class="quick">
-    <button onclick="addQuick(500)">+500</button>
-    <button onclick="addQuick(1000)">+1000</button>
-    <button onclick="addQuick(2000)">+2000</button>
-    <button onclick="addQuick(5000)">+5000</button>
-    <button onclick="clr()">C</button>
-  </div>
-
-  <label>Куда потрачено</label>
-  <div class="grid" id="cats"></div>
-
-  <label>Откуда / счёт</label>
-  <div class="src" id="srcs"></div>
-
-  <label>Описание (необязательно)</label>
-  <input id="desc" placeholder="напр. заправка Solaris" autocomplete="off">
-
-  <div class="submit">
-    <div class="msg" id="msg"></div>
-    <button onclick="submit()">Записать</button>
+  <div class="mask" id="catMask">
+    <div class="sheet">
+      <div class="sheet-head"><b>Категории</b><button id="doneCats">Готово</button></div>
+      <div class="sheet-list" id="catList"></div>
+      <div class="sheet-add">
+        <input id="newCat" placeholder="Новая категория" autocomplete="off">
+        <button id="addCat">Добавить</button>
+      </div>
+    </div>
   </div>
 
 <script>
-  const tg = window.Telegram ? window.Telegram.WebApp : null;
+  var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
   if (tg) { tg.ready(); tg.expand(); }
 
-  const CATS = ['Топливо', 'Запчасти', 'Шиномонтаж', 'ЭПТС', 'Тягач', 'Платон',
-                'Гостиница', 'Магазин', 'Интернет', 'Комиссия', 'Перевод',
-                'Личные расходы', 'Прочее'];
-  const SRCS = ['Личный счёт', 'Счёт ИП', 'Наличные'];
+  function applyViewport() {
+    var h = (tg && tg.viewportHeight) ? tg.viewportHeight : window.innerHeight;
+    document.documentElement.style.setProperty('--vh', h + 'px');
+  }
+  if (tg) { tg.onEvent('viewportChanged', applyViewport); }
+  window.addEventListener('resize', applyViewport);
+  applyViewport();
 
-  let state = { op: 'Расход', category: null, source: null, amount: '' };
-
-  // тема из Telegram
   if (tg && tg.themeParams) {
-    const p = tg.themeParams;
-    const root = document.documentElement.style;
-    if (p.bg_color) root.setProperty('--bg', p.bg_color);
-    if (p.text_color) root.setProperty('--text', p.text_color);
-    if (p.hint_color) root.setProperty('--hint', p.hint_color);
-    if (p.button_color) root.setProperty('--btn', p.button_color);
-    if (p.button_text_color) root.setProperty('--btn_text', p.button_text_color);
-    if (p.secondary_bg_color) root.setProperty('--sec', p.secondary_bg_color);
+    var p = tg.themeParams, s = document.documentElement.style;
+    if (p.bg_color) s.setProperty('--bg', p.bg_color);
+    if (p.text_color) s.setProperty('--text', p.text_color);
+    if (p.hint_color) s.setProperty('--hint', p.hint_color);
+    if (p.button_color) s.setProperty('--btn', p.button_color);
+    if (p.button_text_color) s.setProperty('--btnText', p.button_text_color);
+    if (p.secondary_bg_color) s.setProperty('--sec', p.secondary_bg_color);
   }
 
-  // категории
-  const catsEl = document.getElementById('cats');
-  CATS.forEach(c => {
-    const b = document.createElement('button');
-    b.className = 'chip'; b.textContent = c;
-    b.onclick = () => { state.category = c; renderCats(); };
-    catsEl.appendChild(b);
+  var DEFAULT_CATS = ['Топливо','Запчасти','Шиномонтаж','ЭПТС','Тягач','Платон','Гостиница','Магазин','Интернет','Комиссия','Перевод','Личные расходы','Прочее'];
+  var LS = 'mini_cats_v1';
+  function loadCats() {
+    try { var a = JSON.parse(localStorage.getItem(LS)); if (Array.isArray(a) && a.length) return a; } catch (e) {}
+    return DEFAULT_CATS.slice();
+  }
+  function saveCats() { try { localStorage.setItem(LS, JSON.stringify(cats)); } catch (e) {} }
+
+  var cats = loadCats();
+  var sel = null, src = 'Личный счёт', op = 'Расход', editing = -1;
+
+  var opSeg = document.getElementById('opSeg');
+  opSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    op = b.getAttribute('data-op');
+    [].forEach.call(opSeg.children, function (x) { x.classList.toggle('on', x === b); });
   });
+
+  var srcSeg = document.getElementById('srcSeg');
+  srcSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    src = b.getAttribute('data-src');
+    [].forEach.call(srcSeg.children, function (x) { x.classList.toggle('on', x === b); });
+  });
+
+  var amtEl = document.getElementById('amount');
+  amtEl.addEventListener('input', function () { amtEl.value = amtEl.value.replace(/[^\d]/g, ''); });
+  document.querySelectorAll('.quick button[data-q]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      amtEl.value = String((parseInt(amtEl.value || '0', 10)) + parseInt(b.getAttribute('data-q'), 10));
+    });
+  });
+  document.getElementById('clearAmt').addEventListener('click', function () { amtEl.value = ''; });
+  amtEl.addEventListener('focus', function () { setTimeout(function () { document.getElementById('scroll').scrollTop = 0; applyViewport(); }, 250); });
+
+  var mask = document.getElementById('catMask');
+  var catField = document.getElementById('catField');
+  var catList = document.getElementById('catList');
+
+  function esc(x) { return x.replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function updateField() {
+    var val = catField.querySelector('.val');
+    if (sel) { val.textContent = sel; catField.classList.remove('empty'); }
+    else { val.textContent = 'Выберите категорию'; catField.classList.add('empty'); }
+  }
   function renderCats() {
-    [...catsEl.children].forEach(b => b.classList.toggle('on', b.textContent === state.category));
-  }
-
-  // счета
-  const srcEl = document.getElementById('srcs');
-  SRCS.forEach(s => {
-    const b = document.createElement('button');
-    b.textContent = s;
-    b.onclick = () => { state.source = s; renderSrc(); };
-    srcEl.appendChild(b);
-  });
-  function renderSrc() {
-    [...srcEl.children].forEach(b => b.classList.toggle('on', b.textContent === state.source));
-  }
-
-  function setOp(op) {
-    state.op = op;
-    document.getElementById('opExp').classList.toggle('on', op === 'Расход');
-    document.getElementById('opInc').classList.toggle('on', op === 'Поступление');
-  }
-
-  const amtEl = document.getElementById('amount');
-  amtEl.addEventListener('input', () => {
-    amtEl.value = amtEl.value.replace(/[^\d]/g, '');
-  });
-  function addQuick(v) {
-    let n = parseInt(amtEl.value || '0', 10) + v;
-    amtEl.value = String(n);
-  }
-  function clr() { amtEl.value = ''; }
-
-  function submit() {
-    const msg = document.getElementById('msg');
-    msg.textContent = '';
-    const amount = parseInt(amtEl.value || '0', 10);
-    if (!amount || amount <= 0) { msg.textContent = 'Введи сумму'; return; }
-    if (!state.category) { msg.textContent = 'Выбери категорию'; return; }
-    if (!state.source) { msg.textContent = 'Выбери счёт'; return; }
-    const payload = {
-      op: state.op,
-      amount: amount,
-      category: state.category,
-      account: state.source,
-      desc: document.getElementById('desc').value.trim()
-    };
-    if (tg && tg.sendData) {
-      try {
-        tg.sendData(JSON.stringify(payload));
-        tg.close();
-      } catch (e) {
-        msg.textContent = 'Ошибка отправки: ' + e.message;
+    catList.innerHTML = '';
+    cats.forEach(function (c, i) {
+      var row = document.createElement('div');
+      row.className = 'catrow' + (c === sel ? ' sel' : '');
+      if (editing === i) {
+        var inp = document.createElement('input'); inp.className = 'edit-inp'; inp.value = c;
+        inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') commitRename(i, inp.value); });
+        var ok = document.createElement('button'); ok.className = 'icon'; ok.textContent = '✓';
+        ok.addEventListener('click', function () { commitRename(i, inp.value); });
+        row.appendChild(inp); row.appendChild(ok);
+        setTimeout(function () { inp.focus(); inp.select(); }, 40);
+      } else {
+        var name = document.createElement('div'); name.className = 'name';
+        name.innerHTML = '<span class="tick">✓</span><span>' + esc(c) + '</span>';
+        name.addEventListener('click', function () { sel = c; updateField(); renderCats(); closeSheet(); });
+        var pen = document.createElement('button'); pen.className = 'icon'; pen.textContent = '✎';
+        pen.addEventListener('click', function (ev) { ev.stopPropagation(); editing = i; renderCats(); });
+        var del = document.createElement('button'); del.className = 'icon'; del.textContent = '✕';
+        del.addEventListener('click', function (ev) { ev.stopPropagation(); askDelete(i); });
+        row.appendChild(name); row.appendChild(pen); row.appendChild(del);
       }
-    } else {
-      msg.textContent = 'Открой форму из Telegram';
-    }
+      catList.appendChild(row);
+    });
   }
+  function commitRename(i, val) {
+    var v = (val || '').trim();
+    if (v) { if (sel === cats[i]) sel = v; cats[i] = v; saveCats(); }
+    editing = -1; renderCats(); updateField();
+  }
+  function askDelete(i) {
+    var nm = cats[i];
+    function doDel() { cats.splice(i, 1); if (sel === nm) sel = null; saveCats(); renderCats(); updateField(); }
+    if (tg && tg.showConfirm) { tg.showConfirm('Удалить «' + nm + '»?', function (ok) { if (ok) doDel(); }); }
+    else if (window.confirm('Удалить «' + nm + '»?')) { doDel(); }
+  }
+
+  function openSheet() { mask.classList.add('show'); editing = -1; renderCats(); }
+  function closeSheet() { mask.classList.remove('show'); }
+  catField.addEventListener('click', openSheet);
+  document.getElementById('doneCats').addEventListener('click', closeSheet);
+  mask.addEventListener('click', function (e) { if (e.target === mask) closeSheet(); });
+
+  document.getElementById('addCat').addEventListener('click', function () {
+    var inp = document.getElementById('newCat'); var v = inp.value.trim();
+    if (!v) return;
+    if (cats.indexOf(v) === -1) { cats.push(v); saveCats(); sel = v; updateField(); }
+    inp.value = ''; renderCats();
+  });
+  document.getElementById('newCat').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('addCat').click(); });
+
+  document.getElementById('submitBtn').addEventListener('click', function () {
+    var msg = document.getElementById('msg'); msg.textContent = '';
+    var amount = parseInt(amtEl.value || '0', 10);
+    if (!amount || amount <= 0) { msg.textContent = 'Введи сумму'; amtEl.focus(); return; }
+    if (!sel) { msg.textContent = 'Выбери категорию'; openSheet(); return; }
+    if (!src) { msg.textContent = 'Выбери счёт'; return; }
+    var payload = { op: op, amount: amount, category: sel, account: src, desc: document.getElementById('desc').value.trim() };
+    if (tg && tg.sendData) { try { tg.sendData(JSON.stringify(payload)); tg.close(); } catch (e) { msg.textContent = 'Ошибка: ' + e.message; } }
+    else { msg.textContent = 'Открой форму из Telegram'; }
+  });
+
+  updateField();
 </script>
 </body>
 </html>
