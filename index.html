@@ -32,7 +32,7 @@
 
   .amount-wrap { display: flex; align-items: center; background: var(--sec); border-radius: 14px; padding: 6px 16px; border: 2px solid transparent; transition: .15s; }
   .amount-wrap:focus-within { border-color: var(--btn); }
-  .amount-wrap .cur { font-size: 22px; font-weight: 700; color: var(--hint); margin-right: 6px; }
+  .amount-wrap .cur { font-size: 22px; font-weight: 700; color: var(--hint); margin-left: 6px; }
   #amount { flex: 1; width: 100%; border: none; outline: none; background: transparent; color: var(--text); font-size: 32px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; padding: 8px 0; }
   #amount::placeholder { color: var(--hint); opacity: .5; }
   .quick { display: flex; gap: 6px; margin-top: 8px; }
@@ -86,18 +86,18 @@
 
       <div class="lbl">Сумма</div>
       <div class="amount-wrap">
-        <span class="cur">₽</span>
         <input id="amount" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off">
+        <span class="cur">₽</span>
       </div>
       <div class="quick">
         <button data-q="500">+500</button>
         <button data-q="1000">+1000</button>
         <button data-q="2000">+2000</button>
         <button data-q="5000">+5000</button>
-        <button id="clearAmt">C</button>
+        <button id="clearAmt">Сброс</button>
       </div>
 
-      <div class="lbl">Куда потрачено</div>
+      <div class="lbl" id="catLabel">Куда потрачено</div>
       <button class="field empty" id="catField"><span class="val">Выберите категорию</span><span class="chev">▾</span></button>
 
       <div class="lbl">Откуда / счёт</div>
@@ -166,6 +166,7 @@
     var b = e.target.closest('button'); if (!b) return;
     op = b.getAttribute('data-op');
     [].forEach.call(opSeg.children, function (x) { x.classList.toggle('on', x === b); });
+    document.getElementById('catLabel').textContent = (op === 'Расход') ? 'Куда потрачено' : 'Откуда поступило';
   });
 
   var srcSeg = document.getElementById('srcSeg');
